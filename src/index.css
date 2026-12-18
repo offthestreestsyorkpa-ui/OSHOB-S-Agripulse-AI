@@ -1,0 +1,124 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  }
+}
+
+.font-editorial {
+  font-family: 'Fraunces', Georgia, Cambria, serif;
+}
+
+.font-tabular {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile field-book paper canvas */
+.bg-field-paper {
+  background-color: #faf8f2;
+  background-image: radial-gradient(rgba(20, 83, 45, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.dark .bg-field-paper {
+  background-color: #090e1a;
+  background-image: radial-gradient(rgba(52, 211, 153, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Playful geometric West-African woven top ribbon */
+.harvest-ribbon {
+  height: 4px;
+  background: linear-gradient(
+    90deg,
+    #059669 0% 25%,
+    #f59e0b 25% 50%,
+    #ea580c 50% 75%,
+    #0d9488 75% 100%
+  );
+}
+
+/* Crisp tactile studio card without blurry SaaS drop shadows */
+.fun-surface {
+  border-width: 1.5px;
+  box-shadow: 0 4px 0 0 rgba(20, 83, 45, 0.11);
+}
+
+.dark .fun-surface {
+  box-shadow: 0 4px 0 0 rgba(2, 6, 23, 0.65);
+}
+
+/* Chunky, joyful spring button press */
+.fun-btn {
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease;
+  box-shadow: 0 3px 0 0 rgba(15, 23, 42, 0.14);
+}
+
+.dark .fun-btn {
+  box-shadow: 0 3px 0 0 rgba(0, 0, 0, 0.45);
+}
+
+.fun-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.fun-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 rgba(15, 23, 42, 0.14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fun-btn {
+    transition: none;
+  }
+  .fun-btn:hover:not(:disabled),
+  .fun-btn:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  body,
+  .bg-field-paper {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #0f172a !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .printable-sheet,
+  .printable-sheet * {
+    visibility: visible !important;
+    color: #0f172a !important;
+  }
+
+  .printable-sheet {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+}
+

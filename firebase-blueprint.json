@@ -1,0 +1,420 @@
+{
+  "entities": {
+    "AgentProfile": {
+      "title": "AgentProfile",
+      "description": "Authenticated AgriPulse staff profile (Field Agent, Co-op Manager, Credit Officer, or Admin).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the staff member.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Staff display name.",
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google account email.",
+          "maxLength": 160
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional profile avatar URL.",
+          "maxLength": 500
+        },
+        "role": {
+          "type": "string",
+          "enum": ["field_agent", "coop_manager", "credit_officer", "admin", "agent"],
+          "description": "Role-based access tier across the cooperative workspace."
+        },
+        "assignedZone": {
+          "type": "string",
+          "enum": ["all_nigeria", "north_west", "north_central", "north_east", "south_west", "south_south", "south_east"],
+          "description": "Primary agro-ecological cluster assigned to the user."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "assignedZone", "createdAt", "updatedAt"]
+    },
+    "RegisteredFarmer": {
+      "title": "RegisteredFarmer",
+      "description": "Shared smallholder farmer profile visible to verified co-op staff with phone masked on main doc.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the registering field agent.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "farmerName": {
+          "type": "string",
+          "description": "Full legal name of the farmer.",
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "description": "Masked contact preview for shared co-op registry (full number in /private/contact).",
+          "maxLength": 32
+        },
+        "ward": {
+          "type": "string",
+          "description": "Ward or community location.",
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Smallholder Farmer", "Women Co-op Lead", "Youth Outgrower", "Seed Multiplier", "Smallholder", "Lead Farmer"],
+          "description": "Cooperative member tier."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["English", "Pidgin", "Yoruba", "Hausa"],
+          "description": "Preferred USSD menu language."
+        },
+        "cropType": {
+          "type": "string",
+          "description": "Primary crop produced.",
+          "maxLength": 80
+        },
+        "farmSize": {
+          "type": "number",
+          "description": "Cultivated plot size in hectares."
+        },
+        "cluster": {
+          "type": "string",
+          "description": "Cooperative hub affiliation.",
+          "maxLength": 120
+        },
+        "zoneKey": {
+          "type": "string",
+          "enum": ["north_west", "north_central", "north_east", "south_west", "south_south", "south_east"],
+          "description": "Nigerian agro-cluster identifier."
+        },
+        "latitude": {
+          "type": "number",
+          "description": "Farm GPS latitude."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Farm GPS longitude."
+        },
+        "coordFormatted": {
+          "type": "string",
+          "description": "Human-readable GPS coordinate string.",
+          "maxLength": 80
+        },
+        "nearestHub": {
+          "type": "string",
+          "description": "Nearest wholesale or depot hub.",
+          "maxLength": 120
+        },
+        "distanceKm": {
+          "type": "number",
+          "description": "Haulage distance to nearest hub in km."
+        },
+        "tier": {
+          "type": "string",
+          "description": "Logistics evacuation tier.",
+          "maxLength": 24
+        },
+        "evacuationFeasibility": {
+          "type": "string",
+          "description": "Haulage feasibility summary.",
+          "maxLength": 80
+        },
+        "photoAttached": {
+          "type": "boolean",
+          "description": "Whether field KYC photo verification was completed."
+        },
+        "agentId": {
+          "type": "string",
+          "description": "Field agent badge code.",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of farmer onboarding."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "farmerName",
+        "phone",
+        "ward",
+        "category",
+        "language",
+        "cropType",
+        "farmSize",
+        "cluster",
+        "zoneKey",
+        "latitude",
+        "longitude",
+        "coordFormatted",
+        "nearestHub",
+        "distanceKm",
+        "tier",
+        "photoAttached",
+        "agentId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FarmerPrivateContact": {
+      "title": "FarmerPrivateContact",
+      "description": "Sensitive unmasked farmer phone PII isolated to registering agent, Credit Officers, and Admins.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the registering agent.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Full farmer phone or WhatsApp number.",
+          "maxLength": 32
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["ownerId", "phone", "updatedAt"]
+    },
+    "MachineryBooking": {
+      "title": "MachineryBooking",
+      "description": "Shared cooperative tractor, sheller, dryer, or cold-chain booking slot.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the booking staff member.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "assetId": { "type": "string", "maxLength": 80 },
+        "assetName": { "type": "string", "maxLength": 140 },
+        "clusterId": {
+          "type": "string",
+          "enum": ["north_west", "north_central", "north_east", "south_west", "south_south", "south_east"]
+        },
+        "farmerName": { "type": "string", "maxLength": 120 },
+        "ward": { "type": "string", "maxLength": 100 },
+        "slotLabel": { "type": "string", "maxLength": 80 },
+        "plotCount": { "type": "number" },
+        "unitsBooked": { "type": "number" },
+        "totalNaira": { "type": "number" },
+        "perFarmerNaira": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["Requested", "Confirmed", "Completed", "Cancelled"]
+        },
+        "source": {
+          "type": "string",
+          "enum": ["web", "ussd"]
+        },
+        "approvedByUid": { "type": "string", "maxLength": 128 },
+        "notes": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "assetId",
+        "assetName",
+        "clusterId",
+        "farmerName",
+        "ward",
+        "slotLabel",
+        "plotCount",
+        "unitsBooked",
+        "totalNaira",
+        "perFarmerNaira",
+        "status",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LoanLedgerEntry": {
+      "title": "LoanLedgerEntry",
+      "description": "Shared cooperative micro-loan evaluation & input voucher ledger entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "farmerId": { "type": "string", "maxLength": 64 },
+        "farmerName": { "type": "string", "maxLength": 120 },
+        "cluster": { "type": "string", "maxLength": 140 },
+        "reliabilityScore": { "type": "number" },
+        "principalNaira": { "type": "number" },
+        "tenorMonths": { "type": "number" },
+        "interestRate": { "type": "string", "maxLength": 24 },
+        "totalInterestNaira": { "type": "number" },
+        "monthlyInstallmentNaira": { "type": "number" },
+        "totalRepaymentNaira": { "type": "number" },
+        "ussdVoucherCode": { "type": "string", "maxLength": 64 },
+        "status": {
+          "type": "string",
+          "enum": ["Pending Review", "Approved", "Disbursed", "Repaid", "Declined"]
+        },
+        "reviewedByUid": { "type": "string", "maxLength": 128 },
+        "officerNote": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "farmerId",
+        "farmerName",
+        "cluster",
+        "reliabilityScore",
+        "principalNaira",
+        "tenorMonths",
+        "interestRate",
+        "totalInterestNaira",
+        "monthlyInstallmentNaira",
+        "totalRepaymentNaira",
+        "ussdVoucherCode",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FieldDispatchLog": {
+      "title": "FieldDispatchLog",
+      "description": "Synced field telemetry action such as yield intake, soil probe, asset booking, loan voucher, pickup confirmation, or ward alert.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the agent who logged the event.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actionType": {
+          "type": "string",
+          "enum": [
+            "REGISTER_FARMER",
+            "LOG_YIELD",
+            "RECORD_SOIL_SAMPLE",
+            "DISBURSE_INPUT_VOUCHER",
+            "PATHOLOGY_FIELD_ALERT",
+            "BOOK_COOP_ASSET",
+            "POST_WARD_ALERT",
+            "SUBMIT_LOAN",
+            "CONFIRM_PICKUP"
+          ],
+          "description": "Type of offline field operation synced."
+        },
+        "title": { "type": "string", "maxLength": 140 },
+        "summary": { "type": "string", "maxLength": 400 },
+        "zoneKey": { "type": "string", "maxLength": 40 },
+        "sourceActionId": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "actionType", "title", "summary", "zoneKey", "sourceActionId", "createdAt"]
+    },
+    "CropScanRecord": {
+      "title": "CropScanRecord",
+      "description": "Compact Crop Doctor pathology diagnosis record saved by a field agent.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cropIdentified": { "type": "string", "maxLength": 80 },
+        "diseaseName": { "type": "string", "maxLength": 120 },
+        "severity": {
+          "type": "string",
+          "enum": ["Healthy", "Mild", "Moderate", "Severe"]
+        },
+        "confidence": { "type": "number" },
+        "organicTreatment": { "type": "string", "maxLength": 1000 },
+        "chemicalTreatment": { "type": "string", "maxLength": 1000 },
+        "yieldImpact": { "type": "string", "maxLength": 240 },
+        "clusterId": { "type": "string", "maxLength": 40 },
+        "analysisMode": {
+          "type": "string",
+          "enum": ["gemini-4-hydrogen", "offline-edge"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "cropIdentified",
+        "diseaseName",
+        "severity",
+        "confidence",
+        "organicTreatment",
+        "chemicalTreatment",
+        "yieldImpact",
+        "clusterId",
+        "analysisMode",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/AgentProfile" },
+      "description": "Staff account profiles with role-based access control and assigned zone."
+    },
+    "/farmers/{farmerId}": {
+      "schema": { "$ref": "#/entities/RegisteredFarmer" },
+      "description": "Shared smallholder farmer registry visible to verified cooperative staff (phone masked)."
+    },
+    "/farmers/{farmerId}/private/contact": {
+      "schema": { "$ref": "#/entities/FarmerPrivateContact" },
+      "description": "Full farmer phone PII restricted to registering agent, Credit Officers, and Admins."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/MachineryBooking" },
+      "description": "Shared cooperative machinery and cold-chain booking calendar."
+    },
+    "/loans/{loanId}": {
+      "schema": { "$ref": "#/entities/LoanLedgerEntry" },
+      "description": "Shared cooperative micro-loan underwriting and voucher ledger."
+    },
+    "/fieldLogs/{logId}": {
+      "schema": { "$ref": "#/entities/FieldDispatchLog" },
+      "description": "Synchronized field operation logs (yield intake, soil probes, vouchers, bookings, pickups, ward alerts)."
+    },
+    "/cropScans/{scanId}": {
+      "schema": { "$ref": "#/entities/CropScanRecord" },
+      "description": "Saved Crop Doctor AI diagnosis summaries for field tracking."
+    }
+  }
+}

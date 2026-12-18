@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <script>
+      // Gracefully route benign dev-server connection notices away from error listeners
+      (() => {
+        const isDevNotice = (val) => {
+          const text = String(
+            val && typeof val === 'object'
+              ? `${val.message || ''} ${val.stack || ''}`
+              : val || ''
+          ).toLowerCase();
+          return (
+            text.includes('[vite]') ||
+            text.includes('@vite/client') ||
+            text.includes('websocket') ||
+            text.includes('vite-plugin-pwa:dev-ready')
+          );
+        };
+
+        const _origError = console.error;
+        console.error = function (...args) {
+          if (args.some(isDevNotice)) {
+            console.debug('[dev-notice]', ...args);
+            return;
+          }
+          _origError.apply(console, args);
+        };
+
+        window.addEventListener('unhandledrejection', (event) => {
+          if (isDevNotice(event?.reason)) {
+            event.preventDefault();
+          }
+        });
+
+        window.addEventListener('error', (event) => {
+          if (isDevNotice(event?.error || event?.message || event?.filename)) {
+            event.preventDefault();
+          }
+        });
+      })();
+    </script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AgriPulse AI</title>
+    <meta name="description" content="Hyper-local agricultural intelligence and supply-chain platform." />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#059669" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="AgriPulse" />
+    <meta property="og:title" content="AgriPulse AI" />
+    <meta property="og:description" content="Hyper-local agricultural intelligence and supply-chain platform." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

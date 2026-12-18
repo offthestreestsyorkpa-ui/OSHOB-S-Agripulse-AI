@@ -1,0 +1,6 @@
+{
+  "name": "AgriPulse AI",
+  "description": "Hyper-local agricultural intelligence and supply-chain platform.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

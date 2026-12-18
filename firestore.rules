@@ -1,0 +1,441 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Boot-time connectivity check document (read-only single-doc probe)
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Global Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'offthestreestsyorkpa@gmail.com'
+      );
+    }
+
+    function userDocPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function hasCoopAccount() {
+      return isVerified() && exists(userDocPath());
+    }
+
+    function userRole() {
+      return get(userDocPath()).data.role;
+    }
+
+    function isCoopManager() {
+      return isAdmin() || (hasCoopAccount() && userRole() == 'coop_manager');
+    }
+
+    function isCreditOfficer() {
+      return isAdmin() || (hasCoopAccount() && userRole() == 'credit_officer');
+    }
+
+    function isValidZone(zone) {
+      return zone in [
+        'all_nigeria',
+        'north_west',
+        'north_central',
+        'north_east',
+        'south_west',
+        'south_south',
+        'south_east'
+      ];
+    }
+
+    function isValidClusterZone(zone) {
+      return zone in [
+        'north_west',
+        'north_central',
+        'north_east',
+        'south_west',
+        'south_south',
+        'south_east'
+      ];
+    }
+
+    function isValidAgentProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'assignedZone', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoUrl', 'role', 'assignedZone', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500))
+        && data.role in ['agent', 'field_agent', 'coop_manager', 'credit_officer', 'admin']
+        && isValidZone(data.assignedZone)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFarmer(data) {
+      return data.keys().hasAll([
+          'ownerId', 'farmerName', 'phone', 'ward', 'category', 'language',
+          'cropType', 'farmSize', 'cluster', 'zoneKey', 'latitude', 'longitude',
+          'coordFormatted', 'nearestHub', 'distanceKm', 'tier', 'photoAttached',
+          'agentId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'farmerName', 'phone', 'ward', 'category', 'language',
+          'cropType', 'farmSize', 'cluster', 'zoneKey', 'latitude', 'longitude',
+          'coordFormatted', 'nearestHub', 'distanceKm', 'tier', 'evacuationFeasibility',
+          'photoAttached', 'agentId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && (data.ownerId == request.auth.uid || isAdmin())
+        && data.farmerName is string && data.farmerName.size() >= 1 && data.farmerName.size() <= 120
+        && data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 32
+        && data.ward is string && data.ward.size() >= 1 && data.ward.size() <= 100
+        && data.category in ['Smallholder Farmer', 'Women Co-op Lead', 'Youth Outgrower', 'Seed Multiplier', 'Smallholder', 'Lead Farmer']
+        && data.language in ['English', 'Pidgin', 'Yoruba', 'Hausa']
+        && data.cropType is string && data.cropType.size() >= 1 && data.cropType.size() <= 80
+        && data.farmSize is number && data.farmSize >= 0.1 && data.farmSize <= 5000
+        && data.cluster is string && data.cluster.size() >= 1 && data.cluster.size() <= 120
+        && isValidClusterZone(data.zoneKey)
+        && data.latitude is number && data.latitude >= -90 && data.latitude <= 90
+        && data.longitude is number && data.longitude >= -180 && data.longitude <= 180
+        && data.coordFormatted is string && data.coordFormatted.size() >= 1 && data.coordFormatted.size() <= 80
+        && data.nearestHub is string && data.nearestHub.size() >= 1 && data.nearestHub.size() <= 120
+        && data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 2000
+        && data.tier is string && data.tier.size() >= 1 && data.tier.size() <= 24
+        && (!('evacuationFeasibility' in data) || (data.evacuationFeasibility is string && data.evacuationFeasibility.size() <= 80))
+        && data.photoAttached is bool
+        && data.agentId is string && data.agentId.size() >= 1 && data.agentId.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFarmerPrivateContact(data) {
+      return data.keys().hasAll(['ownerId', 'phone', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'phone', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 32
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+          'ownerId', 'assetId', 'assetName', 'clusterId', 'farmerName', 'ward',
+          'slotLabel', 'plotCount', 'unitsBooked', 'totalNaira', 'perFarmerNaira',
+          'status', 'source', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'assetId', 'assetName', 'clusterId', 'farmerName', 'ward',
+          'slotLabel', 'plotCount', 'unitsBooked', 'totalNaira', 'perFarmerNaira',
+          'status', 'source', 'approvedByUid', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.assetId is string && data.assetId.size() >= 1 && data.assetId.size() <= 80
+        && data.assetName is string && data.assetName.size() >= 1 && data.assetName.size() <= 140
+        && isValidClusterZone(data.clusterId)
+        && data.farmerName is string && data.farmerName.size() >= 1 && data.farmerName.size() <= 120
+        && data.ward is string && data.ward.size() >= 1 && data.ward.size() <= 100
+        && data.slotLabel is string && data.slotLabel.size() >= 1 && data.slotLabel.size() <= 80
+        && data.plotCount is number && data.plotCount >= 1 && data.plotCount <= 500
+        && data.unitsBooked is number && data.unitsBooked >= 1 && data.unitsBooked <= 500
+        && data.totalNaira is number && data.totalNaira >= 0 && data.totalNaira <= 100000000
+        && data.perFarmerNaira is number && data.perFarmerNaira >= 0 && data.perFarmerNaira <= 100000000
+        && data.status in ['Requested', 'Confirmed', 'Completed', 'Cancelled']
+        && data.source in ['web', 'ussd']
+        && (!('approvedByUid' in data) || (data.approvedByUid is string && data.approvedByUid.size() <= 128))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 240))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLoan(data) {
+      return data.keys().hasAll([
+          'ownerId', 'farmerId', 'farmerName', 'cluster', 'reliabilityScore',
+          'principalNaira', 'tenorMonths', 'interestRate', 'totalInterestNaira',
+          'monthlyInstallmentNaira', 'totalRepaymentNaira', 'ussdVoucherCode',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'farmerId', 'farmerName', 'cluster', 'reliabilityScore',
+          'principalNaira', 'tenorMonths', 'interestRate', 'totalInterestNaira',
+          'monthlyInstallmentNaira', 'totalRepaymentNaira', 'ussdVoucherCode',
+          'status', 'reviewedByUid', 'officerNote', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.farmerId is string && data.farmerId.size() >= 1 && data.farmerId.size() <= 64
+        && data.farmerName is string && data.farmerName.size() >= 1 && data.farmerName.size() <= 120
+        && data.cluster is string && data.cluster.size() >= 1 && data.cluster.size() <= 140
+        && data.reliabilityScore is number && data.reliabilityScore >= 0 && data.reliabilityScore <= 100
+        && data.principalNaira is number && data.principalNaira >= 1000 && data.principalNaira <= 25000000
+        && data.tenorMonths is number && data.tenorMonths >= 1 && data.tenorMonths <= 36
+        && data.interestRate is string && data.interestRate.size() >= 1 && data.interestRate.size() <= 24
+        && data.totalInterestNaira is number && data.totalInterestNaira >= 0 && data.totalInterestNaira <= 25000000
+        && data.monthlyInstallmentNaira is number && data.monthlyInstallmentNaira >= 100 && data.monthlyInstallmentNaira <= 25000000
+        && data.totalRepaymentNaira is number && data.totalRepaymentNaira >= 1000 && data.totalRepaymentNaira <= 50000000
+        && data.ussdVoucherCode is string && data.ussdVoucherCode.size() >= 1 && data.ussdVoucherCode.size() <= 64
+        && data.status in ['Pending Review', 'Approved', 'Disbursed', 'Repaid', 'Declined']
+        && (!('reviewedByUid' in data) || (data.reviewedByUid is string && data.reviewedByUid.size() <= 128))
+        && (!('officerNote' in data) || (data.officerNote is string && data.officerNote.size() <= 240))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFieldLog(data) {
+      return data.keys().hasAll(['ownerId', 'actionType', 'title', 'summary', 'zoneKey', 'sourceActionId', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'actionType', 'title', 'summary', 'zoneKey', 'sourceActionId', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.actionType in [
+          'REGISTER_FARMER',
+          'LOG_YIELD',
+          'RECORD_SOIL_SAMPLE',
+          'DISBURSE_INPUT_VOUCHER',
+          'PATHOLOGY_FIELD_ALERT',
+          'BOOK_COOP_ASSET',
+          'POST_WARD_ALERT',
+          'SUBMIT_LOAN',
+          'CONFIRM_PICKUP'
+        ]
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 400
+        && data.zoneKey is string && data.zoneKey.size() >= 1 && data.zoneKey.size() <= 40
+        && isValidId(data.sourceActionId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCropScan(data) {
+      return data.keys().hasAll([
+          'ownerId', 'cropIdentified', 'diseaseName', 'severity', 'confidence',
+          'organicTreatment', 'chemicalTreatment', 'yieldImpact', 'clusterId',
+          'analysisMode', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'cropIdentified', 'diseaseName', 'severity', 'confidence',
+          'organicTreatment', 'chemicalTreatment', 'yieldImpact', 'clusterId',
+          'analysisMode', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.cropIdentified is string && data.cropIdentified.size() >= 1 && data.cropIdentified.size() <= 80
+        && data.diseaseName is string && data.diseaseName.size() >= 1 && data.diseaseName.size() <= 120
+        && data.severity in ['Healthy', 'Mild', 'Moderate', 'Severe']
+        && data.confidence is number && data.confidence >= 0 && data.confidence <= 100
+        && data.organicTreatment is string && data.organicTreatment.size() >= 1 && data.organicTreatment.size() <= 1000
+        && data.chemicalTreatment is string && data.chemicalTreatment.size() >= 1 && data.chemicalTreatment.size() <= 1000
+        && data.yieldImpact is string && data.yieldImpact.size() >= 1 && data.yieldImpact.size() <= 240
+        && data.clusterId is string && data.clusterId.size() >= 1 && data.clusterId.size() <= 40
+        && data.analysisMode in ['gemini-4-hydrogen', 'offline-edge']
+        && data.createdAt is timestamp;
+    }
+
+    // Admin registry (read-only for self verification)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list, write: if false;
+    }
+
+    // Staff Profiles (email PII restricted to owner or admin; role promotions gated to admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidAgentProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && (incoming().role in ['agent', 'field_agent'] || (incoming().role == 'admin' && isAdmin()))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && (isOwner(userId) || isAdmin())
+        && isValidAgentProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'assignedZone', 'displayName', 'photoUrl', 'updatedAt'])) ||
+          (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().email == existing().email
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'assignedZone', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Shared Cooperative Farmer Registry (phone masked on main doc; verified co-op staff can collaborate)
+    match /farmers/{farmerId} {
+      allow get: if isValidId(farmerId) && (hasCoopAccount() || (isSignedIn() && existing().ownerId == request.auth.uid) || isAdmin());
+      allow list: if hasCoopAccount() || (isSignedIn() && resource.data.ownerId == request.auth.uid) || isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(farmerId)
+        && isValidFarmer(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(farmerId)
+        && (existing().ownerId == request.auth.uid || isCoopManager() || isAdmin())
+        && isValidFarmer(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'farmerName', 'phone', 'ward', 'category', 'language', 'cropType',
+          'farmSize', 'cluster', 'zoneKey', 'latitude', 'longitude',
+          'coordFormatted', 'nearestHub', 'distanceKm', 'tier',
+          'evacuationFeasibility', 'photoAttached', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(farmerId) && isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+
+      // Strict PII isolation for unmasked farmer contact phone
+      match /private/{docId} {
+        allow get: if docId == 'contact' && (isAdmin() || (isSignedIn() && (existing().ownerId == request.auth.uid || isCreditOfficer())));
+        allow list: if false;
+
+        allow create: if isVerified()
+          && docId == 'contact'
+          && isValidFarmerPrivateContact(incoming())
+          && (incoming().ownerId == request.auth.uid || isAdmin())
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerified()
+          && docId == 'contact'
+          && isValidFarmerPrivateContact(incoming())
+          && incoming().ownerId == existing().ownerId
+          && (existing().ownerId == request.auth.uid || isAdmin())
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['phone', 'updatedAt']);
+
+        allow delete: if docId == 'contact' && isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      }
+    }
+
+    // Shared Cooperative Machinery Booking Calendar
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && (hasCoopAccount() || (isSignedIn() && existing().ownerId == request.auth.uid) || isAdmin());
+      allow list: if hasCoopAccount() || (isSignedIn() && resource.data.ownerId == request.auth.uid) || isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'Requested'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status != 'Completed'
+        && existing().status != 'Cancelled'
+        && (
+          (
+            isCoopManager()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'approvedByUid', 'notes', 'updatedAt'])
+          ) ||
+          (
+            existing().ownerId == request.auth.uid
+            && existing().status == 'Requested'
+            && incoming().status == 'Cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(bookingId) && isVerified() && (isAdmin() || (existing().ownerId == request.auth.uid && existing().status == 'Requested'));
+    }
+
+    // Shared Cooperative Micro-Loan Ledger
+    match /loans/{loanId} {
+      allow get: if isValidId(loanId) && (hasCoopAccount() || (isSignedIn() && existing().ownerId == request.auth.uid) || isAdmin());
+      allow list: if hasCoopAccount() || (isSignedIn() && resource.data.ownerId == request.auth.uid) || isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(loanId)
+        && isValidLoan(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'Pending Review'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(loanId)
+        && isValidLoan(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status != 'Repaid'
+        && existing().status != 'Declined'
+        && isCreditOfficer()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedByUid', 'officerNote', 'updatedAt']);
+
+      allow delete: if isValidId(loanId) && isVerified() && (isAdmin() || (existing().ownerId == request.auth.uid && existing().status == 'Pending Review'));
+    }
+
+    // Append-only Field Dispatch Logs (shared across verified cooperative team)
+    match /fieldLogs/{logId} {
+      allow get: if isValidId(logId) && (hasCoopAccount() || (isSignedIn() && existing().ownerId == request.auth.uid) || isAdmin());
+      allow list: if hasCoopAccount() || (isSignedIn() && resource.data.ownerId == request.auth.uid) || isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(logId)
+        && isValidFieldLog(incoming())
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isValidId(logId) && isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Append-only Crop Doctor Scan Records
+    match /cropScans/{scanId} {
+      allow get: if isValidId(scanId) && (hasCoopAccount() || (isSignedIn() && existing().ownerId == request.auth.uid) || isAdmin());
+      allow list: if hasCoopAccount() || (isSignedIn() && resource.data.ownerId == request.auth.uid) || isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(scanId)
+        && isValidCropScan(incoming())
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isValidId(scanId) && isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+  }
+}
